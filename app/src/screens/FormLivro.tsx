@@ -1,0 +1,126 @@
+import { useEffect, useRef, useState } from 'react'
+import type { Go, Route } from '../App'
+import { db, type Book, type Status } from '../db'
+import { salvarLivro } from '../lib/actions'
+import { Capa } from '../lib/ui'
+
+const STATUS: { s: Status; label: string }[] = [
+  { s: 'lendo', label: 'Lendo agora' },
+  { s: 'quero', label: 'Quero ler' },
+  { s: 'lido', label: 'Já li' },
+]
+
+export default function FormLivro({ route, go }: { route: Extract<Route, { name: 'form' }>; go: Go }) {
+  const [b, setB] = useState<Partial<Book> | null>(route.id ? null : { status: 'lendo', paginaAtual: 0, ...route.info })
+  const fileRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    if (route.id) db.books.get(route.id).then((x) => setB(x ?? {}))
+  }, [route.id])
+
+  if (!b) return null
+  const up = (p: Partial<Book>) => setB({ ...b, ...p })
+  const ok = !!b.titulo?.trim()
+
+  async function salvar() {
+    const id = await salvarLivro({
+      ...(b as Book),
+      titulo: b!.titulo!.trim(),
+      autor: (b!.autor ?? '').trim(),
+      paginas: Number(b!.paginas) || 0,
+      paginaAtual: Math.min(Number(b!.paginaAtual) || 0, Number(b!.paginas) || Infinity),
+      status: b!.status ?? 'quero',
+    })
+    go(route.id ? { name: 'livro', id } : b!.status === 'lendo' ? { name: 'hoje' } : { name: 'livro', id })
+  }
+
+  return (
+    <div className="screen">
+      <button className="link muted" onClick={() => go(route.id ? { name: 'livro', id: route.id } : { name: 'adicionar' })}>
+        ‹ Voltar
+      </button>
+      <h1>{route.id ? 'Editar livro' : 'Confirme os dados'}</h1>
+      {route.aviso && <div className="banner">{route.aviso}</div>}
+
+      <div className="row gap" style={{ alignItems: 'flex-end', margin: '6px 0' }}>
+        <Capa book={{ titulo: b.titulo || '?', capaUrl: b.capaUrl, capaFoto: b.capaFoto }} w={90} />
+        <div className="col">
+          <button className="btn small" onClick={() => fileRef.current?.click()}>
+            {b.capaFoto || b.capaUrl ? 'Trocar capa' : 'Foto da capa'}
+          </button>
+          {b.capaFoto && (
+            <button className="link muted small" onClick={() => up({ capaFoto: undefined })}>
+              remover foto
+            </button>
+          )}
+          <input
+            ref={fileRef}
+            type="file"
+            accept="image/*"
+            capture="environment"
+            hidden
+            onChange={async (e) => {
+              const f = e.target.files?.[0]
+              if (f) up({ capaFoto: await reduzir(f) })
+            }}
+          />
+        </div>
+      </div>
+
+      <label className="lbl">
+        Título
+        <input className="field" value={b.titulo ?? ''} onChange={(e) => up({ titulo: e.target.value })} />
+      </label>
+      <label className="lbl">
+        Autor
+        <input className="field" value={b.autor ?? ''} onChange={(e) => up({ autor: e.target.value })} />
+      </label>
+      <div className="row gap">
+        <label className="lbl grow">
+          Páginas
+          <input className="field" inputMode="numeric" value={b.paginas ?? ''} onChange={(e) => up({ paginas: Number(e.target.value.replace(/\D/g, '')) || undefined })} />
+        </label>
+        <label className="lbl grow">
+          Editora
+          <input className="field" value={b.editora ?? ''} onChange={(e) => up({ editora: e.target.value })} />
+        </label>
+      </div>
+      {b.isbn && <div className="small muted">ISBN {b.isbn}</div>}
+
+      {!route.id && (
+        <>
+          <h3>Status</h3>
+          <div className="chips">
+            {STATUS.map((s) => (
+              <button key={s.s} className={`chip${b.status === s.s ? ' on' : ''}`} onClick={() => up({ status: s.s })}>
+                {s.label}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+      {b.status === 'lendo' && (
+        <label className="lbl">
+          Já estou na página
+          <input className="field" inputMode="numeric" value={b.paginaAtual || ''} placeholder="0" onChange={(e) => up({ paginaAtual: Number(e.target.value.replace(/\D/g, '')) || 0 })} />
+        </label>
+      )}
+
+      <button className="btn primary big-btn bottom" disabled={!ok} onClick={salvar}>
+        {route.id ? 'Salvar' : 'Adicionar à estante'}
+      </button>
+    </div>
+  )
+}
+
+/** Reduz a foto para ~600px de altura (economiza espaço no aparelho). */
+async function reduzir(f: File): Promise<Blob> {
+  const img = await createImageBitmap(f)
+  const h = Math.min(600, img.height)
+  const w = Math.round((img.width / img.height) * h)
+  const c = document.createElement('canvas')
+  c.width = w
+  c.height = h
+  c.getContext('2d')!.drawImage(img, 0, 0, w, h)
+  return new Promise((res) => c.toBlob((b) => res(b ?? f), 'image/jpeg', 0.82))
+}

@@ -1,0 +1,55 @@
+import { describe, expect, it } from 'vitest'
+import { melhorSequencia, monthGrid, previsaoTermino, sequencia, totaisPorDia } from './stats'
+import { normalizarIsbn } from './isbn'
+
+const meta = { tipo: 'paginas' as const, valor: 20 }
+const hoje = new Date(2026, 10, 24)
+const l = (dia: string, paginas: number, minutos?: number) => ({ dia, paginas, minutos })
+
+describe('totais e meta', () => {
+  it('soma páginas e minutos do mesmo dia', () => {
+    const m = totaisPorDia([l('2026-11-24', 10, 15), l('2026-11-24', 12)])
+    expect(m.get('2026-11-24')).toEqual({ paginas: 22, minutos: 15 })
+  })
+})
+
+describe('sequencia', () => {
+  it('conta dias seguidos até hoje', () => {
+    const m = totaisPorDia([l('2026-11-22', 20), l('2026-11-23', 30), l('2026-11-24', 25)])
+    expect(sequencia(m, meta, hoje)).toBe(3)
+  })
+  it('hoje ainda sem meta não zera a sequência de ontem', () => {
+    const m = totaisPorDia([l('2026-11-22', 20), l('2026-11-23', 30), l('2026-11-24', 5)])
+    expect(sequencia(m, meta, hoje)).toBe(2)
+  })
+  it('dia sem meta no meio quebra', () => {
+    const m = totaisPorDia([l('2026-11-21', 20), l('2026-11-22', 10), l('2026-11-23', 30)])
+    expect(sequencia(m, meta, hoje)).toBe(1)
+  })
+  it('meta em minutos usa minutos', () => {
+    const m = totaisPorDia([l('2026-11-24', 50, 10)])
+    expect(sequencia(m, { tipo: 'minutos', valor: 15 }, hoje)).toBe(0)
+  })
+  it('melhor sequência atravessa virada de mês', () => {
+    const m = totaisPorDia([l('2026-10-30', 20), l('2026-10-31', 20), l('2026-11-01', 20), l('2026-11-05', 20)])
+    expect(melhorSequencia(m, meta)).toBe(3)
+  })
+})
+
+describe('outros', () => {
+  it('monthGrid de novembro/2026 começa no domingo', () => {
+    const g = monthGrid(2026, 10)
+    expect(g[0][6]?.getDate()).toBe(1)
+    expect(g.flat().filter(Boolean)).toHaveLength(30)
+  })
+  it('previsão de término pelo ritmo de 14 dias', () => {
+    const m = totaisPorDia([l('2026-11-24', 140)])
+    expect(previsaoTermino(100, m, hoje)).toEqual({ diasRestantes: 10, ritmo: 10 })
+  })
+  it('ISBN: valida 13, converte 10 e rejeita inválidos', () => {
+    expect(normalizarIsbn('978-85-359-1484-9')).toBe('9788535914849')
+    expect(normalizarIsbn('8535914846')).toBe('9788535914849')
+    expect(normalizarIsbn('9788535914848')).toBeNull()
+    expect(normalizarIsbn('7891234567895')).toBeNull() // EAN que não é livro
+  })
+})
