@@ -46,7 +46,7 @@ export default function FormLivro({ route, go }: { route: Extract<Route, { name:
         <Capa book={{ titulo: b.titulo || '?', capaUrl: b.capaUrl, capaFoto: b.capaFoto }} w={90} />
         <div className="col">
           <button className="btn small" onClick={() => fileRef.current?.click()}>
-            {b.capaFoto || b.capaUrl ? 'Trocar capa' : 'Foto da capa'}
+            {b.capaFoto || b.capaUrl ? 'Trocar capa' : 'Adicionar capa'}
           </button>
           {b.capaFoto && (
             <button className="link muted small" onClick={() => up({ capaFoto: undefined })}>
@@ -57,11 +57,11 @@ export default function FormLivro({ route, go }: { route: Extract<Route, { name:
             ref={fileRef}
             type="file"
             accept="image/*"
-            capture="environment"
             hidden
             onChange={async (e) => {
               const f = e.target.files?.[0]
               if (f) up({ capaFoto: await reduzir(f) })
+              e.target.value = ''
             }}
           />
         </div>
@@ -115,7 +115,17 @@ export default function FormLivro({ route, go }: { route: Extract<Route, { name:
 
 /** Reduz a foto para ~600px de altura (economiza espaço no aparelho). */
 async function reduzir(f: File): Promise<Blob> {
-  const img = await createImageBitmap(f)
+  let img: ImageBitmap | HTMLImageElement
+  try {
+    img = await createImageBitmap(f)
+  } catch {
+    // alguns formatos (ex.: HEIC) só decodificam via <img>
+    try {
+      img = await carregarImg(f)
+    } catch {
+      return f
+    }
+  }
   const h = Math.min(600, img.height)
   const w = Math.round((img.width / img.height) * h)
   const c = document.createElement('canvas')
@@ -123,4 +133,20 @@ async function reduzir(f: File): Promise<Blob> {
   c.height = h
   c.getContext('2d')!.drawImage(img, 0, 0, w, h)
   return new Promise((res) => c.toBlob((b) => res(b ?? f), 'image/jpeg', 0.82))
+}
+
+function carregarImg(f: File): Promise<HTMLImageElement> {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(f)
+    const i = new Image()
+    i.onload = () => {
+      URL.revokeObjectURL(url)
+      res(i)
+    }
+    i.onerror = (e) => {
+      URL.revokeObjectURL(url)
+      rej(e)
+    }
+    i.src = url
+  })
 }
