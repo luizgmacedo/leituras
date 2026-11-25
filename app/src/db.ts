@@ -1,6 +1,8 @@
 import Dexie, { type EntityTable } from 'dexie'
 
 export type Status = 'lendo' | 'quero' | 'lido' | 'abandonado'
+/** em que o livro é contado: páginas (padrão), pontos (ex.: Sulco, Caminho) ou capítulos */
+export type Unidade = 'paginas' | 'pontos' | 'capitulos'
 
 export interface Book {
   id?: number
@@ -9,7 +11,11 @@ export interface Book {
   autor: string
   editora?: string
   ano?: number
+  /** total na unidade do livro (páginas, pontos ou capítulos) */
   paginas: number
+  unidade?: Unidade
+  /** meta diária própria deste livro, na unidade dele */
+  metaDiaria?: number
   capaUrl?: string
   capaFoto?: Blob
   status: Status

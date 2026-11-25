@@ -13,11 +13,12 @@ export interface DiaTotal {
   minutos: number
 }
 
-export function totaisPorDia(leituras: Pick<Leitura, 'dia' | 'paginas' | 'minutos'>[]): Map<string, DiaTotal> {
+/** `semPaginas`: livros contados em pontos/capítulos — só os minutos deles entram no total. */
+export function totaisPorDia(leituras: Pick<Leitura, 'dia' | 'paginas' | 'minutos' | 'bookId'>[], semPaginas?: Set<number>): Map<string, DiaTotal> {
   const m = new Map<string, DiaTotal>()
   for (const l of leituras) {
     const t = m.get(l.dia) ?? { paginas: 0, minutos: 0 }
-    t.paginas += l.paginas
+    if (!semPaginas?.has(l.bookId)) t.paginas += l.paginas
     t.minutos += l.minutos ?? 0
     m.set(l.dia, t)
   }

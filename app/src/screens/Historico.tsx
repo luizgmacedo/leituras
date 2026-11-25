@@ -5,6 +5,7 @@ import type { Go } from '../App'
 import { bateuMeta, dayKey, melhorSequencia, monthGrid, sequencia, totaisPorDia, valorDoDia } from '../domain/stats'
 import { conclusoes, getMetaDiaria } from '../lib/actions'
 import { Capa, cap } from '../lib/ui'
+import { contaPaginas, faixa } from '../domain/unidade'
 
 const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
 const SEMANA = ['S', 'T', 'Q', 'Q', 'S', 'S', 'D']
@@ -19,8 +20,8 @@ export default function Historico({ go }: { go: Go }) {
   })
   if (!data) return null
   const { leituras, books, meta } = data
-  const porDia = totaisPorDia(leituras)
   const bookBy = new Map(books.map((b) => [b.id!, b]))
+  const porDia = totaisPorDia(leituras, new Set(books.filter((b) => !contaPaginas(b)).map((b) => b.id!)))
   const grid = monthGrid(mes.ano, mes.mes)
   const prefixo = `${mes.ano}-${String(mes.mes + 1).padStart(2, '0')}`
 
@@ -126,12 +127,12 @@ export default function Historico({ go }: { go: Go }) {
                     <span>
                       <b>{b?.titulo ?? 'Livro removido'}</b>
                       <span className="small muted block">
-                        p. {l.paginaDe}→{l.paginaAte}
+                        {faixa(l.paginaDe, l.paginaAte, b)}
                         {l.minutos ? ` · ${l.minutos} min` : ''}
                       </span>
                       {l.anotacao && <span className="small block nota-dia">“{l.anotacao.length > 120 ? l.anotacao.slice(0, 120) + '…' : l.anotacao}”</span>}
                     </span>
-                    <span>+{l.paginas} ›</span>
+                    <span>+{l.paginas}{b && !contaPaginas(b) ? ` ${b.unidade === 'pontos' ? 'pt' : 'cap'}` : ''} ›</span>
                   </button>
                 )
               })}

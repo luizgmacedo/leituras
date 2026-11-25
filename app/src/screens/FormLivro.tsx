@@ -4,6 +4,8 @@ import { db, type Book, type Status } from '../db'
 import { salvarLivro } from '../lib/actions'
 import { buscarCapa, todasAsCapas } from '../lib/lookup'
 import { Capa } from '../lib/ui'
+import { UNIDADES, unidadeDe } from '../domain/unidade'
+import type { Unidade } from '../db'
 
 const STATUS: { s: Status; label: string }[] = [
   { s: 'lendo', label: 'Lendo agora' },
@@ -124,7 +126,7 @@ export default function FormLivro({ route, go }: { route: Extract<Route, { name:
       </label>
       <div className="row gap">
         <label className="lbl grow">
-          Páginas
+          {unidadeDe(b).plural[0].toUpperCase() + unidadeDe(b).plural.slice(1)}
           <input className="field" inputMode="numeric" value={b.paginas ?? ''} onChange={(e) => up({ paginas: Number(e.target.value.replace(/\D/g, '')) || undefined })} />
         </label>
         <label className="lbl grow">
@@ -133,6 +135,30 @@ export default function FormLivro({ route, go }: { route: Extract<Route, { name:
         </label>
       </div>
       {b.isbn && <div className="small muted">ISBN {b.isbn}</div>}
+
+      <h3>Contar o avanço em</h3>
+      <div className="chips">
+        {(Object.keys(UNIDADES) as Unidade[]).map((k) => (
+          <button key={k} className={`chip${(b.unidade ?? 'paginas') === k ? ' on' : ''}`} onClick={() => up({ unidade: k === 'paginas' ? undefined : k })}>
+            {UNIDADES[k].plural[0].toUpperCase() + UNIDADES[k].plural.slice(1)}
+          </button>
+        ))}
+      </div>
+      {b.unidade === 'pontos' && <div className="small muted">Para livros numerados em pontos (Caminho, Sulco, Forja…): o total é o número de pontos.</div>}
+
+      <label className="lbl">
+        Meta diária deste livro (opcional)
+        <div className="row gap">
+          <input
+            className="field"
+            inputMode="numeric"
+            placeholder="usar só a meta geral"
+            value={b.metaDiaria ?? ''}
+            onChange={(e) => up({ metaDiaria: Number(e.target.value.replace(/\D/g, '')) || undefined })}
+          />
+          <span className="muted">{unidadeDe(b).plural}/dia</span>
+        </div>
+      </label>
 
       {!route.id && (
         <>
@@ -148,7 +174,7 @@ export default function FormLivro({ route, go }: { route: Extract<Route, { name:
       )}
       {b.status === 'lendo' && (
         <label className="lbl">
-          Já estou na página
+          {b.unidade && b.unidade !== 'paginas' ? `Já estou no ${unidadeDe(b).sing}` : 'Já estou na página'}
           <input className="field" inputMode="numeric" value={b.paginaAtual || ''} placeholder="0" onChange={(e) => up({ paginaAtual: Number(e.target.value.replace(/\D/g, '')) || 0 })} />
         </label>
       )}

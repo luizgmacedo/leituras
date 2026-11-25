@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type Leitura, type Status } from '../db'
 import type { Go } from '../App'
-import { previsaoTermino } from '../domain/stats'
+import { dayKey, previsaoTermino, sequencia, totaisPorDia } from '../domain/stats'
+import { faixa, qtd, unidadeDe } from '../domain/unidade'
 import { apagarLeitura, apagarLivro, cancelarReleitura, mudarStatus, reler, rodadaAtual, salvarAnotacao } from '../lib/actions'
 import { Barra, Capa, Confirmar, pct } from '../lib/ui'
 
@@ -65,6 +66,10 @@ export default function Livro({ id, go }: { id: number; go: Go }) {
 
   const restantes = book.paginas - book.paginaAtual
   const prev = book.status === 'lendo' && book.paginas ? previsaoTermino(restantes, leituras.filter((l) => (l.rodada ?? 1) === rodadaAtual(book)), new Date()) : null
+  const u = unidadeDe(book)
+  const kHoje = dayKey(new Date())
+  const hojeLivro = leituras.filter((l) => l.dia === kHoje).reduce((a, l) => a + l.paginas, 0)
+  const seqLivro = book.metaDiaria ? sequencia(totaisPorDia(leituras), { tipo: 'paginas', valor: book.metaDiaria }, new Date()) : 0
   const totalMin = leituras.reduce((a, l) => a + (l.minutos ?? 0), 0)
   // anotações em ordem de leitura (mais antigas primeiro)
   const anotadas = leituras.filter((l) => l.anotacao).sort((a, b) => a.em - b.em)
@@ -94,7 +99,7 @@ export default function Livro({ id, go }: { id: number; go: Go }) {
           <h2 style={{ marginTop: 0 }}>{book.titulo}</h2>
           {variasRodadas && <span className="chip on" style={{ fontSize: 12, minHeight: 0, padding: '2px 8px' }}>{rot(rodada)}</span>}
           <div>{book.autor}</div>
-          <div className="small muted">{[book.editora, book.ano, book.paginas && `${book.paginas} páginas`].filter(Boolean).join(' · ')}</div>
+          <div className="small muted">{[book.editora, book.ano, book.paginas && qtd(book.paginas, book)].filter(Boolean).join(' · ')}</div>
         </div>
       </div>
 
@@ -120,7 +125,7 @@ export default function Livro({ id, go }: { id: number; go: Go }) {
         <div className="card soft">
           <div className="row between small">
             <span>
-              p. {book.paginaAtual} de {book.paginas}
+              {u.pos} {book.paginaAtual} de {book.paginas}
             </span>
             <b>{Math.round(pct(book) * 100)}%</b>
           </div>
@@ -129,11 +134,27 @@ export default function Livro({ id, go }: { id: number; go: Go }) {
             {book.status === 'lido' && book.terminadoEm
               ? `Terminado em ${new Date(book.terminadoEm).toLocaleDateString('pt-BR')}${book.iniciadoEm ? ` · ${Math.max(1, Math.round((book.terminadoEm - book.iniciadoEm) / 864e5))} dias` : ''}`
               : prev
-                ? `Faltam ${restantes} páginas — no seu ritmo (${prev.ritmo.toFixed(prev.ritmo < 10 ? 1 : 0)} p/dia), termina em ~${prev.diasRestantes} dia${prev.diasRestantes === 1 ? '' : 's'}`
-                : `Faltam ${restantes} páginas`}
+                ? `Faltam ${qtd(restantes, book)} — no seu ritmo (${prev.ritmo.toFixed(prev.ritmo < 10 ? 1 : 0)} ${u.curto}/dia), termina em ~${prev.diasRestantes} dia${prev.diasRestantes === 1 ? '' : 's'}`
+                : `Faltam ${qtd(restantes, book)}`}
           </div>
         </div>
       )}
+
+      {book.metaDiaria && book.status === 'lendo' ? (
+        <div className="card soft">
+          <div className="row between small">
+            <span>
+              Meta deste livro: <b>{qtd(book.metaDiaria, book)}/dia</b>
+            </span>
+            <b className={hojeLivro >= book.metaDiaria ? 'streak' : ''}>{hojeLivro >= book.metaDiaria ? '✓ hoje' : `${hojeLivro}/${book.metaDiaria} hoje`}</b>
+          </div>
+          <Barra p={Math.min(1, hojeLivro / book.metaDiaria)} />
+          <div className="small muted">
+            {seqLivro > 0 ? `🔥 ${seqLivro} dia${seqLivro === 1 ? '' : 's'} seguido${seqLivro === 1 ? '' : 's'} batendo a meta deste livro` : 'Bata a meta hoje para começar uma sequência'}
+            {restantes > 0 && !prev ? ` · nesse passo, termina em ~${Math.ceil(restantes / book.metaDiaria)} dias` : ''}
+          </div>
+        </div>
+      ) : null}
 
       {book.status !== 'lido' && (
         <button className="btn primary" onClick={() => go({ name: 'registrar', id })}>
@@ -206,7 +227,7 @@ export default function Livro({ id, go }: { id: number; go: Go }) {
                   <span>
                     {fmtDia(l.dia, { weekday: 'short', day: 'numeric', month: 'short' })}
                     <span className="small muted block">
-                      {l.paginas ? `p. ${l.paginaDe}→${l.paginaAte}` : 'só anotação'}
+                      {l.paginas ? faixa(l.paginaDe, l.paginaAte, book) : 'só anotação'}
                       {l.minutos ? ` · ${l.minutos} min` : ''}
                       {l.anotacao ? ' · 📝' : ''}
                     </span>
@@ -248,7 +269,7 @@ export default function Livro({ id, go }: { id: number; go: Go }) {
                 <div className="small muted row between">
                   <span>
                     {fmtDia(l.dia, { day: 'numeric', month: 'short', year: 'numeric' })}
-                    {l.paginas ? ` · p. ${l.paginaDe}–${l.paginaAte}` : ` · p. ${l.paginaAte}`}
+                    {l.paginas ? ` · ${faixa(l.paginaDe, l.paginaAte, book, '–')}` : ` · ${u.pos} ${l.paginaAte}`}
                   </span>
                   {editando !== l.id && (
                     <button className="link muted small" style={{ padding: 0 }} onClick={() => setEditando(l.id!)}>

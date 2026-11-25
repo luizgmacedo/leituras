@@ -238,3 +238,5 @@ textarea { width: 100%; min-height: 70px; border: 1.5px solid var(--line); borde
 .anotacao p { margin: 4px 0 0; white-space: pre-wrap; line-height: 1.45; }
 .nota-dia { color: var(--ink); font-style: italic; margin-top: 3px; white-space: normal; }
 .rodada-titulo, .list > .rodada-titulo { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--accent); padding: 12px 0 2px; border: 0 !important; }
+.meta-livro { margin-top: 4px; color: var(--mute); font-weight: 600; }
+.meta-livro.ok { color: var(--accent); }

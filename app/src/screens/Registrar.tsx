@@ -2,12 +2,17 @@ import { useEffect, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../db'
 import type { Go } from '../App'
-import { addDays } from '../domain/stats'
+import { addDays, dayKey } from '../domain/stats'
 import { mudarStatus, registrarLeitura } from '../lib/actions'
 import { Capa } from '../lib/ui'
+import { qtd, unidadeDe } from '../domain/unidade'
 
 export default function Registrar({ id, minutos: minIni, go }: { id: number; minutos?: number; go: Go }) {
   const book = useLiveQuery(() => db.books.get(id), [id])
+  const jaHoje = useLiveQuery(async () => {
+    const hoje = dayKey(new Date())
+    return (await db.leituras.where('bookId').equals(id).toArray()).filter((l) => l.dia === hoje).reduce((a, l) => a + l.paginas, 0)
+  }, [id])
   const [pagina, setPagina] = useState<number | null>(null)
   const [minutos, setMinutos] = useState(minIni ? String(Math.max(1, Math.round(minIni))) : '')
   const [ontem, setOntem] = useState(false)
@@ -19,6 +24,7 @@ export default function Registrar({ id, minutos: minIni, go }: { id: number; min
   }, [book, pagina])
 
   if (!book || pagina === null) return null
+  const u = unidadeDe(book)
   const lidas = Math.max(0, pagina - book.paginaAtual)
   const max = book.paginas || 99999
   const set = (n: number) => setPagina(Math.max(book.paginaAtual, Math.min(max, n)))
@@ -35,7 +41,7 @@ export default function Registrar({ id, minutos: minIni, go }: { id: number; min
         <div style={{ display: 'flex', justifyContent: 'center' }}>
           <Capa book={book} w={110} />
         </div>
-        <h2>Chegou na última página!</h2>
+        <h2>Chegou no fim!</h2>
         <p className="muted">Marcar “{book.titulo}” como lido?</p>
         <button
           className="btn primary big-btn"
@@ -62,15 +68,15 @@ export default function Registrar({ id, minutos: minIni, go }: { id: number; min
         <div>
           <b>{book.titulo}</b>
           <div className="small muted">
-            estava na p. {book.paginaAtual}
+            estava em {u.pos} {book.paginaAtual}
             {book.paginas ? ` de ${book.paginas}` : ''}
           </div>
         </div>
       </div>
 
-      <h3>Parei na página</h3>
+      <h3>Parei {book.unidade === 'paginas' || !book.unidade ? 'na página' : `no ${u.sing}`}</h3>
       <div className="stepper">
-        <button className="round" onClick={() => set(pagina - 1)} aria-label="menos uma página">
+        <button className="round" onClick={() => set(pagina - 1)} aria-label="menos um">
           −
         </button>
         <input
@@ -79,14 +85,14 @@ export default function Registrar({ id, minutos: minIni, go }: { id: number; min
           value={pagina}
           onChange={(e) => setPagina(Number(e.target.value.replace(/\D/g, '')) || 0)}
           onBlur={() => set(pagina)}
-          aria-label="página"
+          aria-label={u.sing}
         />
-        <button className="round" onClick={() => set(pagina + 1)} aria-label="mais uma página">
+        <button className="round" onClick={() => set(pagina + 1)} aria-label="mais um">
           +
         </button>
       </div>
       <div className="chips" style={{ justifyContent: 'center' }}>
-        {[5, 10, 20].map((n) => (
+        {u.passos.map((n) => (
           <button key={n} className="chip" onClick={() => set(pagina + n)}>
             +{n}
           </button>
@@ -98,7 +104,8 @@ export default function Registrar({ id, minutos: minIni, go }: { id: number; min
         )}
       </div>
       <div className="center-text muted small" style={{ padding: 2 }}>
-        {lidas > 0 ? `+${lidas} página${lidas === 1 ? '' : 's'}` : 'nenhuma página nova'}
+        {lidas > 0 ? `+${qtd(lidas, book)}` : 'nada novo ainda'}
+        {book.metaDiaria && !ontem ? ` · meta do livro: ${Math.min((jaHoje ?? 0) + lidas, 9999)}/${book.metaDiaria} hoje${(jaHoje ?? 0) + lidas >= book.metaDiaria ? ' ✓' : ''}` : ''}
       </div>
 
       <h3>Tempo lendo</h3>

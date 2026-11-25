@@ -61,7 +61,7 @@ export default function Ajustes() {
         <p className="small muted" style={{ margin: '6px 0 0' }}>
           {meta.tipo === 'minutos'
             ? 'Conta o tempo do cronômetro “Ler agora” ou os minutos que você anotar ao registrar.'
-            : 'Conta as páginas que você avança em qualquer livro no dia.'}
+            : 'Conta as páginas que você avança em qualquer livro no dia. Livros contados em pontos ou capítulos têm meta própria (em Editar livro).'}
         </p>
       </div>
 

@@ -4,12 +4,16 @@ import { isbn13para10, normalizarIsbn } from './isbn'
 
 const meta = { tipo: 'paginas' as const, valor: 20 }
 const hoje = new Date(2026, 10, 24)
-const l = (dia: string, paginas: number, minutos?: number) => ({ dia, paginas, minutos })
+const l = (dia: string, paginas: number, minutos?: number, bookId = 1) => ({ dia, paginas, minutos, bookId })
 
 describe('totais e meta', () => {
   it('soma páginas e minutos do mesmo dia', () => {
     const m = totaisPorDia([l('2026-11-24', 10, 15), l('2026-11-24', 12)])
     expect(m.get('2026-11-24')).toEqual({ paginas: 22, minutos: 15 })
+  })
+  it('livro em pontos não soma páginas na meta global, só minutos', () => {
+    const m = totaisPorDia([l('2026-11-24', 10, 15, 1), l('2026-11-24', 5, 10, 2)], new Set([2]))
+    expect(m.get('2026-11-24')).toEqual({ paginas: 10, minutos: 25 })
   })
 })
 

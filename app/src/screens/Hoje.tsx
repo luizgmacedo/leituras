@@ -4,6 +4,7 @@ import type { Go } from '../App'
 import { addDays, bateuMeta, dayKey, sequencia, totaisPorDia, valorDoDia } from '../domain/stats'
 import { getMetaDiaria } from '../lib/actions'
 import { Barra, Capa, cap, pct } from '../lib/ui'
+import { contaPaginas, qtd, unidadeDe } from '../domain/unidade'
 import { fmtTempo, iniciarCronometro, pararCronometro, useCronometro } from '../lib/timer'
 
 const DIAS = ['S', 'T', 'Q', 'Q', 'S', 'S', 'D']
@@ -12,19 +13,20 @@ export default function Hoje({ go }: { go: Go }) {
   const hoje = new Date()
   const data = useLiveQuery(async () => {
     const desde = dayKey(addDays(hoje, -400))
-    const [lendo, leituras, meta] = await Promise.all([
-      db.books.where('status').equals('lendo').toArray(),
-      db.leituras.where('dia').aboveOrEqual(desde).toArray(),
-      getMetaDiaria(),
-    ])
+    const [books, leituras, meta] = await Promise.all([db.books.toArray(), db.leituras.where('dia').aboveOrEqual(desde).toArray(), getMetaDiaria()])
+    const lendo = books.filter((b) => b.status === 'lendo')
+    const semPaginas = new Set(books.filter((b) => !contaPaginas(b)).map((b) => b.id!))
+    const kHoje = dayKey(hoje)
+    const hojePorLivro = new Map<number, number>()
+    for (const l of leituras) if (l.dia === kHoje) hojePorLivro.set(l.bookId, (hojePorLivro.get(l.bookId) ?? 0) + l.paginas)
     const ultima = new Map<number, number>()
     for (const l of leituras) ultima.set(l.bookId, Math.max(ultima.get(l.bookId) ?? 0, l.em))
     lendo.sort((a, b) => (ultima.get(b.id!) ?? b.iniciadoEm ?? 0) - (ultima.get(a.id!) ?? a.iniciadoEm ?? 0))
-    return { lendo, porDia: totaisPorDia(leituras), meta }
+    return { lendo, porDia: totaisPorDia(leituras, semPaginas), meta, hojePorLivro }
   })
   const { c: crono, seg } = useCronometro()
   if (!data) return null
-  const { lendo, porDia, meta } = data
+  const { lendo, porDia, meta, hojePorLivro } = data
 
   const feito = valorDoDia(porDia.get(dayKey(hoje)), meta)
   const p = Math.min(1, feito / meta.valor)
@@ -110,7 +112,10 @@ export default function Hoje({ go }: { go: Go }) {
           </button>
         </div>
       )}
-      {lendo.map((b) => (
+      {lendo.map((b) => {
+        const u = unidadeDe(b)
+        const hojeLivro = hojePorLivro.get(b.id!) ?? 0
+        return (
         <div key={b.id} className="card livro-card">
           <button className="row gap" style={{ textAlign: 'left', alignItems: 'flex-start' }} onClick={() => go({ name: 'livro', id: b.id! })}>
             <Capa book={b} w={52} />
@@ -122,14 +127,21 @@ export default function Hoje({ go }: { go: Go }) {
               </span>
               <Barra p={pct(b)} />
               <span className="small muted">
-                p. {b.paginaAtual}
+                {u.pos} {b.paginaAtual}
                 {b.paginas ? ` de ${b.paginas} · ${Math.round(pct(b) * 100)}%` : ''}
               </span>
+              {b.metaDiaria ? (
+                <span className={`small block meta-livro${hojeLivro >= b.metaDiaria ? ' ok' : ''}`}>
+                  {hojeLivro >= b.metaDiaria
+                    ? `✓ meta do livro batida (${qtd(hojeLivro, b)} hoje)`
+                    : `Meta do livro: ${hojeLivro}/${qtd(b.metaDiaria, b)} hoje`}
+                </span>
+              ) : null}
             </span>
           </button>
           <div className="row gap" style={{ marginTop: 10 }}>
             <button className="btn small grow" onClick={() => go({ name: 'registrar', id: b.id! })}>
-              Registrar página
+              Registrar {u.sing}
             </button>
             {crono?.bookId === b.id ? (
               <button className="btn primary small grow" onClick={parar}>
@@ -142,7 +154,8 @@ export default function Hoje({ go }: { go: Go }) {
             )}
           </div>
         </div>
-      ))}
+        )
+      })}
     </div>
   )
 }
