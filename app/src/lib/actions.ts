@@ -1,4 +1,4 @@
-import { db, getMeta, META_PADRAO, setMeta, type Book, type Leitura, type Meta, type Status } from '../db'
+import { db, getMeta, META_PADRAO, setMeta, type Book, type Leitura, type LeituraCompleta, type Meta, type Status } from '../db'
 import { dayKey } from '../domain/stats'
 
 export async function getMetaDiaria(): Promise<Meta> {
@@ -43,6 +43,7 @@ export async function registrarLeitura(
     paginas: ate - paginaDe,
     minutos: minutos && minutos > 0 ? Math.round(minutos) : undefined,
     anotacao: anotacao?.trim() || undefined,
+    rodada: rodadaAtual(book),
   }
   const terminou = !!book.paginas && ate >= book.paginas && book.status !== 'lido'
   await db.transaction('rw', db.books, db.leituras, async () => {
@@ -74,4 +75,44 @@ export async function apagarLivro(id: number) {
 
 export async function salvarAnotacao(leituraId: number, texto: string) {
   await db.leituras.update(leituraId, { anotacao: texto.trim() || undefined })
+}
+
+export const rodadaAtual = (b: Pick<Book, 'releituras'>) => (b.releituras?.length ?? 0) + 1
+
+/** Guarda a leitura terminada no histórico do livro e começa de novo da página 0. */
+export async function reler(book: Book) {
+  if (!book.terminadoEm) return
+  const anterior = { iniciadoEm: book.iniciadoEm, terminadoEm: book.terminadoEm, nota: book.nota }
+  await db.books.update(book.id!, {
+    releituras: [...(book.releituras ?? []), anterior],
+    status: 'lendo',
+    paginaAtual: 0,
+    iniciadoEm: Date.now(),
+    terminadoEm: undefined,
+    nota: undefined,
+  })
+}
+
+/** Desfaz uma releitura começada por engano (só se ainda não houver leitura registrada nela). */
+export async function cancelarReleitura(book: Book) {
+  const rs = book.releituras ?? []
+  const ultima = rs.at(-1)
+  if (!ultima) return
+  const n = await db.leituras.where('bookId').equals(book.id!).filter((l) => (l.rodada ?? 1) === rs.length + 1).count()
+  if (n > 0) return
+  await db.books.update(book.id!, {
+    releituras: rs.slice(0, -1),
+    status: 'lido',
+    paginaAtual: book.paginas,
+    iniciadoEm: ultima.iniciadoEm,
+    terminadoEm: ultima.terminadoEm,
+    nota: ultima.nota,
+  })
+}
+
+/** Todas as vezes que o livro foi terminado (anteriores + atual). */
+export function conclusoes(b: Book): (LeituraCompleta & { rodada: number })[] {
+  const out = (b.releituras ?? []).map((r, i) => ({ ...r, rodada: i + 1 }))
+  if (b.status === 'lido' && b.terminadoEm) out.push({ iniciadoEm: b.iniciadoEm, terminadoEm: b.terminadoEm, nota: b.nota, rodada: out.length + 1 })
+  return out
 }

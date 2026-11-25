@@ -3,7 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type Leitura, type Status } from '../db'
 import type { Go } from '../App'
 import { previsaoTermino, totaisPorDia } from '../domain/stats'
-import { apagarLeitura, apagarLivro, mudarStatus, salvarAnotacao } from '../lib/actions'
+import { apagarLeitura, apagarLivro, cancelarReleitura, mudarStatus, reler, rodadaAtual, salvarAnotacao } from '../lib/actions'
 import { Barra, Capa, Confirmar, pct } from '../lib/ui'
 
 const STATUS: { s: Status; label: string }[] = [
@@ -69,6 +69,20 @@ export default function Livro({ id, go }: { id: number; go: Go }) {
   const totalMin = leituras.reduce((a, l) => a + (l.minutos ?? 0), 0)
   // anotações em ordem de leitura (mais antigas primeiro)
   const anotadas = leituras.filter((l) => l.anotacao).sort((a, b) => a.em - b.em)
+  const rodada = rodadaAtual(book)
+  const variasRodadas = rodada > 1
+  const rot = (n: number) => `${n}ª leitura`
+  const cabecalho = (lista: Leitura[], i: number) => {
+    if (!variasRodadas) return null
+    const r = lista[i].rodada ?? 1
+    if (i > 0 && (lista[i - 1].rodada ?? 1) === r) return null
+    return (
+      <div key={`h${i}`} className="rodada-titulo">
+        {rot(r)}
+      </div>
+    )
+  }
+  const semLeiturasNaRodada = !leituras.some((l) => (l.rodada ?? 1) === rodada)
 
   return (
     <div className="screen">
@@ -79,6 +93,7 @@ export default function Livro({ id, go }: { id: number; go: Go }) {
         <Capa book={book} w={100} />
         <div className="grow">
           <h2 style={{ marginTop: 0 }}>{book.titulo}</h2>
+          {variasRodadas && <span className="chip on" style={{ fontSize: 12, minHeight: 0, padding: '2px 8px' }}>{rot(rodada)}</span>}
           <div>{book.autor}</div>
           <div className="small muted">{[book.editora, book.ano, book.paginas && `${book.paginas} páginas`].filter(Boolean).join(' · ')}</div>
         </div>
@@ -126,6 +141,26 @@ export default function Livro({ id, go }: { id: number; go: Go }) {
           Registrar leitura
         </button>
       )}
+      {book.status === 'lido' && book.terminadoEm && (
+        <button className="btn" onClick={() => reler(book)}>
+          ↻ Reler este livro
+        </button>
+      )}
+      {variasRodadas && book.status !== 'lido' && semLeiturasNaRodada && (
+        <button className="link muted small" onClick={() => cancelarReleitura(book)}>
+          Cancelar releitura
+        </button>
+      )}
+      {variasRodadas && (
+        <div className="small muted">
+          {(book.releituras ?? []).map((r, i) => (
+            <div key={i}>
+              {rot(i + 1)}: terminada em {new Date(r.terminadoEm).toLocaleDateString('pt-BR')}
+              {r.nota ? ` · ${'★'.repeat(r.nota)}` : ''}
+            </div>
+          ))}
+        </div>
+      )}
 
       <div className="seg" style={{ marginTop: 18 }}>
         {(['leituras', 'anotacoes'] as const).map((a) => (
@@ -154,7 +189,8 @@ export default function Livro({ id, go }: { id: number; go: Go }) {
             <p className="muted small">Nenhuma leitura registrada ainda.</p>
           ) : (
             <div className="list">
-              {leituras.map((l) => (
+              {leituras.map((l, i) => [
+                cabecalho(leituras, i),
                 <div key={l.id} style={{ flexWrap: 'wrap' }}>
                   <span>
                     {fmtDia(l.dia, { weekday: 'short', day: 'numeric', month: 'short' })}
@@ -180,8 +216,8 @@ export default function Livro({ id, go }: { id: number; go: Go }) {
                     </Confirmar>
                   </span>
                   {editando === l.id && <EditorAnotacao l={l} onClose={() => setEditando(null)} />}
-                </div>
-              ))}
+                </div>,
+              ])}
             </div>
           )}
         </>
@@ -195,7 +231,8 @@ export default function Livro({ id, go }: { id: number; go: Go }) {
           </p>
         ) : (
           <div className="anotacoes">
-            {anotadas.map((l) => (
+            {anotadas.map((l, i) => [
+              cabecalho(anotadas, i),
               <div key={l.id} className="anotacao">
                 <div className="small muted row between">
                   <span>
@@ -209,8 +246,8 @@ export default function Livro({ id, go }: { id: number; go: Go }) {
                   )}
                 </div>
                 {editando === l.id ? <EditorAnotacao l={l} onClose={() => setEditando(null)} /> : <p>{l.anotacao}</p>}
-              </div>
-            ))}
+              </div>,
+            ])}
           </div>
         ))}
 

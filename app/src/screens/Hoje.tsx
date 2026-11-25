@@ -116,7 +116,10 @@ export default function Hoje({ go }: { go: Go }) {
             <Capa book={b} w={52} />
             <span className="grow">
               <b className="titulo-livro">{b.titulo}</b>
-              <span className="muted small block">{b.autor}</span>
+              <span className="muted small block">
+                {b.autor}
+                {b.releituras?.length ? ` · relendo (${b.releituras.length + 1}ª vez)` : ''}
+              </span>
               <Barra p={pct(b)} />
               <span className="small muted">
                 p. {b.paginaAtual}

@@ -3,7 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../db'
 import type { Go } from '../App'
 import { bateuMeta, dayKey, melhorSequencia, monthGrid, sequencia, totaisPorDia, valorDoDia } from '../domain/stats'
-import { getMetaDiaria } from '../lib/actions'
+import { conclusoes, getMetaDiaria } from '../lib/actions'
 import { Capa, cap } from '../lib/ui'
 
 const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
@@ -36,8 +36,9 @@ export default function Historico({ go }: { go: Go }) {
     if (bateuMeta(t, meta)) diasMeta++
   }
   const lidosAno = books
-    .filter((b) => b.status === 'lido' && b.terminadoEm && new Date(b.terminadoEm).getFullYear() === mes.ano)
-    .sort((a, b) => b.terminadoEm! - a.terminadoEm!)
+    .flatMap((b) => conclusoes(b).map((c) => ({ b, ...c })))
+    .filter((c) => new Date(c.terminadoEm).getFullYear() === mes.ano)
+    .sort((x, y) => y.terminadoEm - x.terminadoEm)
   const doDia = leituras.filter((l) => l.dia === sel).sort((a, b) => a.em - b.em)
   const totSel = porDia.get(sel)
 
@@ -147,11 +148,14 @@ export default function Historico({ go }: { go: Go }) {
         <p className="muted small">Nenhum livro terminado neste ano ainda.</p>
       ) : (
         <div className="grade">
-          {lidosAno.map((b) => (
-            <button key={b.id} className="grade-item" onClick={() => go({ name: 'livro', id: b.id! })}>
+          {lidosAno.map(({ b, terminadoEm, rodada }) => (
+            <button key={`${b.id}-${rodada}`} className="grade-item" onClick={() => go({ name: 'livro', id: b.id! })}>
               <Capa book={b} w={104} />
               <span className="small grade-titulo">{b.titulo}</span>
-              <span className="small muted">{new Date(b.terminadoEm!).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' })}</span>
+              <span className="small muted">
+                {new Date(terminadoEm).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' })}
+                {rodada > 1 ? ` · ${rodada}ª leitura` : ''}
+              </span>
             </button>
           ))}
         </div>

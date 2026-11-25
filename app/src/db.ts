@@ -18,6 +18,14 @@ export interface Book {
   iniciadoEm?: number
   terminadoEm?: number
   nota?: number // 1–5
+  /** leituras completas anteriores (quando o livro é relido) */
+  releituras?: LeituraCompleta[]
+}
+
+export interface LeituraCompleta {
+  iniciadoEm?: number
+  terminadoEm: number
+  nota?: number
 }
 
 export interface Leitura {
@@ -30,6 +38,8 @@ export interface Leitura {
   paginas: number
   minutos?: number
   anotacao?: string
+  /** 1 = primeira leitura do livro, 2 = releitura… */
+  rodada?: number
 }
 
 export type TipoMeta = 'paginas' | 'minutos'
