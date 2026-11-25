@@ -146,10 +146,22 @@ export default function Livro({ id, go }: { id: number; go: Go }) {
           ↻ Reler este livro
         </button>
       )}
-      {variasRodadas && book.status !== 'lido' && semLeiturasNaRodada && (
-        <button className="link muted small" onClick={() => cancelarReleitura(book)}>
-          Cancelar releitura
-        </button>
+      {variasRodadas && book.status !== 'lido' && (
+        <div className="banner row between gap">
+          <span className="small">
+            Você está relendo este livro ({rot(rodada)}).
+            {!semLeiturasNaRodada && ' Desfazer apaga as leituras e anotações desta releitura.'}
+          </span>
+          {semLeiturasNaRodada ? (
+            <button className="btn small" onClick={() => cancelarReleitura(book)}>
+              Desfazer
+            </button>
+          ) : (
+            <Confirmar className="btn small" onConfirm={() => cancelarReleitura(book)}>
+              Desfazer
+            </Confirmar>
+          )}
+        </div>
       )}
       {variasRodadas && (
         <div className="small muted">

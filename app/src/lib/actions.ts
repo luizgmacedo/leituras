@@ -93,20 +93,22 @@ export async function reler(book: Book) {
   })
 }
 
-/** Desfaz uma releitura começada por engano (só se ainda não houver leitura registrada nela). */
+/** Desfaz uma releitura: volta o livro para "lido" como estava e apaga as leituras desta rodada. */
 export async function cancelarReleitura(book: Book) {
   const rs = book.releituras ?? []
   const ultima = rs.at(-1)
   if (!ultima) return
-  const n = await db.leituras.where('bookId').equals(book.id!).filter((l) => (l.rodada ?? 1) === rs.length + 1).count()
-  if (n > 0) return
-  await db.books.update(book.id!, {
-    releituras: rs.slice(0, -1),
-    status: 'lido',
-    paginaAtual: book.paginas,
-    iniciadoEm: ultima.iniciadoEm,
-    terminadoEm: ultima.terminadoEm,
-    nota: ultima.nota,
+  const rodada = rs.length + 1
+  await db.transaction('rw', db.books, db.leituras, async () => {
+    await db.leituras.where('bookId').equals(book.id!).filter((l) => (l.rodada ?? 1) === rodada).delete()
+    await db.books.update(book.id!, {
+      releituras: rs.slice(0, -1),
+      status: 'lido',
+      paginaAtual: book.paginas,
+      iniciadoEm: ultima.iniciadoEm,
+      terminadoEm: ultima.terminadoEm,
+      nota: ultima.nota,
+    })
   })
 }
 
