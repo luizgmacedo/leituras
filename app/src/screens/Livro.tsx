@@ -1,8 +1,9 @@
+import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { db, type Status } from '../db'
+import { db, type Leitura, type Status } from '../db'
 import type { Go } from '../App'
 import { previsaoTermino, totaisPorDia } from '../domain/stats'
-import { apagarLeitura, apagarLivro, mudarStatus } from '../lib/actions'
+import { apagarLeitura, apagarLivro, mudarStatus, salvarAnotacao } from '../lib/actions'
 import { Barra, Capa, Confirmar, pct } from '../lib/ui'
 
 const STATUS: { s: Status; label: string }[] = [
@@ -17,7 +18,34 @@ export function fmtDia(dia: string, opts: Intl.DateTimeFormatOptions = { day: 'n
   return new Date(y, m - 1, d).toLocaleDateString('pt-BR', opts)
 }
 
+let abaSalva: 'leituras' | 'anotacoes' = 'leituras'
+
+function EditorAnotacao({ l, onClose }: { l: Leitura; onClose: () => void }) {
+  const [txt, setTxt] = useState(l.anotacao ?? '')
+  return (
+    <div className="col" style={{ alignItems: 'stretch', width: '100%' }}>
+      <textarea className="anotacao-campo" autoFocus value={txt} onChange={(e) => setTxt(e.target.value)} placeholder="Sua anotação…" />
+      <div className="row gap">
+        <button
+          className="btn primary small"
+          onClick={async () => {
+            await salvarAnotacao(l.id!, txt)
+            onClose()
+          }}
+        >
+          Salvar
+        </button>
+        <button className="link muted" onClick={onClose}>
+          Cancelar
+        </button>
+      </div>
+    </div>
+  )
+}
+
 export default function Livro({ id, go }: { id: number; go: Go }) {
+  const [aba, setAba] = useState(abaSalva)
+  const [editando, setEditando] = useState<number | null>(null)
   const data = useLiveQuery(async () => {
     const book = await db.books.get(id)
     const leituras = await db.leituras.where('bookId').equals(id).reverse().sortBy('em')
@@ -39,6 +67,8 @@ export default function Livro({ id, go }: { id: number; go: Go }) {
   const restantes = book.paginas - book.paginaAtual
   const prev = book.status === 'lendo' && book.paginas ? previsaoTermino(restantes, porDia, new Date()) : null
   const totalMin = leituras.reduce((a, l) => a + (l.minutos ?? 0), 0)
+  // anotações em ordem de leitura (mais antigas primeiro)
+  const anotadas = leituras.filter((l) => l.anotacao).sort((a, b) => a.em - b.em)
 
   return (
     <div className="screen">
@@ -97,34 +127,92 @@ export default function Livro({ id, go }: { id: number; go: Go }) {
         </button>
       )}
 
-      <h3>
-        Leituras{leituras.length ? ` · ${leituras.length}` : ''}
-        {totalMin ? ` · ${Math.floor(totalMin / 60)}h${String(totalMin % 60).padStart(2, '0')}` : ''}
-      </h3>
-      {leituras.length === 0 ? (
-        <p className="muted small">Nenhuma leitura registrada ainda.</p>
-      ) : (
-        <div className="list">
-          {leituras.map((l) => (
-            <div key={l.id}>
-              <span>
-                {fmtDia(l.dia, { weekday: 'short', day: 'numeric', month: 'short' })}
-                <span className="small muted block">
-                  p. {l.paginaDe}→{l.paginaAte}
-                  {l.minutos ? ` · ${l.minutos} min` : ''}
-                </span>
-              </span>
-              <span>
-                <b>+{l.paginas}</b>
-                <br />
-                <Confirmar className="link muted small" onConfirm={() => apagarLeitura(l)}>
-                  apagar
-                </Confirmar>
-              </span>
+      <div className="seg" style={{ marginTop: 18 }}>
+        {(['leituras', 'anotacoes'] as const).map((a) => (
+          <button
+            key={a}
+            className={aba === a ? 'on' : ''}
+            onClick={() => {
+              abaSalva = a
+              setAba(a)
+              setEditando(null)
+            }}
+          >
+            {a === 'leituras' ? 'Leituras' : 'Anotações'} <span className="muted">{a === 'leituras' ? leituras.filter((l) => l.paginas || l.minutos).length : anotadas.length}</span>
+          </button>
+        ))}
+      </div>
+
+      {aba === 'leituras' && (
+        <>
+          {totalMin > 0 && (
+            <div className="small muted">
+              Tempo total lendo: {Math.floor(totalMin / 60)}h{String(totalMin % 60).padStart(2, '0')}
             </div>
-          ))}
-        </div>
+          )}
+          {leituras.length === 0 ? (
+            <p className="muted small">Nenhuma leitura registrada ainda.</p>
+          ) : (
+            <div className="list">
+              {leituras.map((l) => (
+                <div key={l.id} style={{ flexWrap: 'wrap' }}>
+                  <span>
+                    {fmtDia(l.dia, { weekday: 'short', day: 'numeric', month: 'short' })}
+                    <span className="small muted block">
+                      {l.paginas ? `p. ${l.paginaDe}→${l.paginaAte}` : 'só anotação'}
+                      {l.minutos ? ` · ${l.minutos} min` : ''}
+                      {l.anotacao ? ' · 📝' : ''}
+                    </span>
+                  </span>
+                  <span>
+                    {l.paginas ? <b>+{l.paginas}</b> : null}
+                    <br />
+                    {!l.anotacao && editando !== l.id && (
+                      <>
+                        <button className="link muted small" onClick={() => setEditando(l.id!)}>
+                          anotar
+                        </button>
+                        {' · '}
+                      </>
+                    )}
+                    <Confirmar className="link muted small" onConfirm={() => apagarLeitura(l)}>
+                      apagar
+                    </Confirmar>
+                  </span>
+                  {editando === l.id && <EditorAnotacao l={l} onClose={() => setEditando(null)} />}
+                </div>
+              ))}
+            </div>
+          )}
+        </>
       )}
+
+      {aba === 'anotacoes' &&
+        (anotadas.length === 0 ? (
+          <p className="muted small">
+            Nenhuma anotação ainda. Ao registrar uma leitura (ou parar o “Ler agora”), escreva no campo Anotações — ou toque em “anotar” numa leitura
+            antiga.
+          </p>
+        ) : (
+          <div className="anotacoes">
+            {anotadas.map((l) => (
+              <div key={l.id} className="anotacao">
+                <div className="small muted row between">
+                  <span>
+                    {fmtDia(l.dia, { day: 'numeric', month: 'short', year: 'numeric' })}
+                    {l.paginas ? ` · p. ${l.paginaDe}–${l.paginaAte}` : ` · p. ${l.paginaAte}`}
+                  </span>
+                  {editando !== l.id && (
+                    <button className="link muted small" style={{ padding: 0 }} onClick={() => setEditando(l.id!)}>
+                      editar
+                    </button>
+                  )}
+                </div>
+                {editando === l.id ? <EditorAnotacao l={l} onClose={() => setEditando(null)} /> : <p>{l.anotacao}</p>}
+              </div>
+            ))}
+          </div>
+        ))}
 
       <div className="row between" style={{ marginTop: 18 }}>
         <button className="link" onClick={() => go({ name: 'form', id })}>

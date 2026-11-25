@@ -128,6 +128,7 @@ export default function Historico({ go }: { go: Go }) {
                         p. {l.paginaDe}→{l.paginaAte}
                         {l.minutos ? ` · ${l.minutos} min` : ''}
                       </span>
+                      {l.anotacao && <span className="small block nota-dia">“{l.anotacao.length > 120 ? l.anotacao.slice(0, 120) + '…' : l.anotacao}”</span>}
                     </span>
                     <span>+{l.paginas} ›</span>
                   </button>

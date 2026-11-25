@@ -29,7 +29,7 @@ export async function mudarStatus(book: Book, status: Status) {
 
 export async function registrarLeitura(
   book: Book,
-  { paginaAte, minutos, dia }: { paginaAte: number; minutos?: number; dia: Date },
+  { paginaAte, minutos, dia, anotacao }: { paginaAte: number; minutos?: number; dia: Date; anotacao?: string },
 ): Promise<{ terminou: boolean }> {
   const paginaDe = book.paginaAtual
   const ate = Math.max(paginaDe, Math.min(paginaAte, book.paginas || paginaAte))
@@ -42,6 +42,7 @@ export async function registrarLeitura(
     paginaAte: ate,
     paginas: ate - paginaDe,
     minutos: minutos && minutos > 0 ? Math.round(minutos) : undefined,
+    anotacao: anotacao?.trim() || undefined,
   }
   const terminou = !!book.paginas && ate >= book.paginas && book.status !== 'lido'
   await db.transaction('rw', db.books, db.leituras, async () => {
@@ -69,4 +70,8 @@ export async function apagarLivro(id: number) {
     await db.leituras.where('bookId').equals(id).delete()
     await db.books.delete(id)
   })
+}
+
+export async function salvarAnotacao(leituraId: number, texto: string) {
+  await db.leituras.update(leituraId, { anotacao: texto.trim() || undefined })
 }

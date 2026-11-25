@@ -227,3 +227,13 @@ textarea { width: 100%; min-height: 70px; border: 1.5px solid var(--line); borde
 .scan-topo { position: absolute; top: calc(14px + env(safe-area-inset-top)); left: 16px; }
 .scan-btn { background: rgba(0,0,0,.5); color: #fff; border-color: #fff; }
 .scan-msg { position: absolute; left: 16px; right: 16px; bottom: calc(40px + env(safe-area-inset-bottom)); color: #fff; text-align: center; font-size: 16px; background: rgba(0,0,0,.55); padding: 12px; border-radius: 12px; }
+.capas-opcoes { display: flex; gap: 10px; overflow-x: auto; padding: 4px 2px 8px; }
+.capas-opcoes button { flex-shrink: 0; border-radius: 6px; outline: 2.5px solid transparent; outline-offset: 2px; }
+.capas-opcoes button.on { outline-color: var(--accent); }
+.capas-opcoes img { width: 64px; height: 96px; object-fit: cover; border-radius: 4px; display: block; box-shadow: 0 1px 4px rgba(0,0,0,.18); }
+.anotacao-campo { min-height: 90px; margin-top: 2px; font-size: 16px; resize: vertical; }
+.anotacao-campo:focus { outline: none; border-color: var(--ink); }
+.anotacoes { display: flex; flex-direction: column; gap: 10px; margin-top: 4px; }
+.anotacao { border-left: 3px solid var(--accent); background: var(--soft); border-radius: 0 12px 12px 0; padding: 10px 12px; }
+.anotacao p { margin: 4px 0 0; white-space: pre-wrap; line-height: 1.45; }
+.nota-dia { color: var(--ink); font-style: italic; margin-top: 3px; white-space: normal; }

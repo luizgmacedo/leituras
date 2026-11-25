@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { Go, Route } from '../App'
 import { db, type Book, type Status } from '../db'
 import { salvarLivro } from '../lib/actions'
+import { buscarCapa, todasAsCapas } from '../lib/lookup'
 import { Capa } from '../lib/ui'
 
 const STATUS: { s: Status; label: string }[] = [
@@ -14,12 +15,36 @@ export default function FormLivro({ route, go }: { route: Extract<Route, { name:
   const [b, setB] = useState<Partial<Book> | null>(route.id ? null : { status: 'lendo', paginaAtual: 0, ...route.info })
   const fileRef = useRef<HTMLInputElement>(null)
 
+  const [capas, setCapas] = useState<string[] | null>(null)
+  const [procurando, setProcurando] = useState<'auto' | 'todas' | null>(null)
+
   useEffect(() => {
     if (route.id) db.books.get(route.id).then((x) => setB(x ?? {}))
   }, [route.id])
 
+  // livro novo vindo da busca: confere a capa e, se não tiver, procura na internet
+  useEffect(() => {
+    if (route.id || !route.info?.titulo) return
+    let vivo = true
+    setProcurando('auto')
+    buscarCapa(route.info).then((url) => {
+      if (!vivo) return
+      setB((prev) => (prev ? { ...prev, capaUrl: url } : prev))
+      setProcurando(null)
+    })
+    return () => {
+      vivo = false
+    }
+  }, [route.id, route.info])
+
   if (!b) return null
-  const up = (p: Partial<Book>) => setB({ ...b, ...p })
+  const up = (p: Partial<Book>) => setB((prev) => ({ ...prev, ...p }))
+
+  async function outrasCapas() {
+    setProcurando('todas')
+    setCapas(await todasAsCapas({ isbn: b!.isbn, titulo: b!.titulo, autor: b!.autor, capaUrl: b!.capaUrl }))
+    setProcurando(null)
+  }
   const ok = !!b.titulo?.trim()
 
   async function salvar() {
@@ -48,6 +73,10 @@ export default function FormLivro({ route, go }: { route: Extract<Route, { name:
           <button className="btn small" onClick={() => fileRef.current?.click()}>
             {b.capaFoto || b.capaUrl ? 'Trocar capa' : 'Adicionar capa'}
           </button>
+          <button className="btn small ghost" disabled={!b.titulo || !!procurando} onClick={outrasCapas}>
+            {procurando === 'todas' ? 'Procurando…' : 'Buscar capas na internet'}
+          </button>
+          {procurando === 'auto' && <span className="small muted">procurando capa…</span>}
           {b.capaFoto && (
             <button className="link muted small" onClick={() => up({ capaFoto: undefined })}>
               remover foto
@@ -66,6 +95,24 @@ export default function FormLivro({ route, go }: { route: Extract<Route, { name:
           />
         </div>
       </div>
+
+      {capas && (
+        <div className="capas-opcoes">
+          {capas.length === 0 && <span className="small muted">Nenhuma capa encontrada. Use uma foto.</span>}
+          {capas.map((u) => (
+            <button
+              key={u}
+              className={!b.capaFoto && b.capaUrl === u ? 'on' : ''}
+              onClick={() => {
+                up({ capaUrl: u, capaFoto: undefined })
+                setCapas(null)
+              }}
+            >
+              <img src={u} alt="" referrerPolicy="no-referrer" />
+            </button>
+          ))}
+        </div>
+      )}
 
       <label className="lbl">
         Título

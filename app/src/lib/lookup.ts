@@ -1,3 +1,5 @@
+import { isbn13para10 } from '../domain/isbn'
+
 export interface BookInfo {
   isbn?: string
   titulo: string
@@ -70,7 +72,7 @@ function fromGoogle(v: any, isbn?: string): Partial<BookInfo> {
     editora: i.publisher,
     ano: Number(String(i.publishedDate ?? '').slice(0, 4)) || undefined,
     paginas: i.pageCount || undefined,
-    capaUrl: https(i.imageLinks?.thumbnail?.replace('&edge=curl', '')),
+    capaUrl: https(i.imageLinks?.thumbnail?.replace('&edge=curl', '').replace('zoom=5', 'zoom=1')),
   }
 }
 
@@ -95,18 +97,73 @@ export async function buscarPorIsbn(isbn: string): Promise<BookInfo | null> {
     editora: pick('editora', [br, gb, ol].filter(Boolean) as Partial<BookInfo>[]) as string | undefined,
     ano: pick('ano') as number | undefined,
     paginas: pick('paginas', [br, ol, gb].filter(Boolean) as Partial<BookInfo>[]) as number | undefined,
-    capaUrl: (pick('capaUrl') as string | undefined) ?? (await capaOpenLibrary(isbn)),
+    capaUrl: pick('capaUrl') as string | undefined,
   }
 }
 
-async function capaOpenLibrary(isbn: string): Promise<string | undefined> {
-  const url = `https://covers.openlibrary.org/b/isbn/${isbn}-M.jpg?default=false`
-  try {
-    const r = await fetch(url, { method: 'HEAD', signal: AbortSignal.timeout(5000) })
-    return r.ok ? url.replace('?default=false', '') : undefined
-  } catch {
-    return undefined
+/** Primeira capa que realmente carrega, testando várias fontes. */
+export async function buscarCapa(info: Partial<BookInfo>): Promise<string | undefined> {
+  for await (const url of capasValidas(info)) return url
+  return undefined
+}
+
+/** Todas as capas encontradas (para escolher outra). */
+export async function todasAsCapas(info: Partial<BookInfo>, max = 8): Promise<string[]> {
+  const out: string[] = []
+  for await (const url of capasValidas(info)) {
+    out.push(url)
+    if (out.length >= max) break
   }
+  return out
+}
+
+async function* capasValidas(info: Partial<BookInfo>): AsyncGenerator<string> {
+  const vistas = new Set<string>()
+  async function* testar(urls: (string | undefined)[]) {
+    const novas = urls.filter((u): u is string => !!u && !vistas.has(u))
+    novas.forEach((u) => vistas.add(u))
+    const ok = await Promise.all(novas.map(imagemCarrega))
+    for (let i = 0; i < novas.length; i++) if (ok[i]) yield novas[i]
+  }
+  // 1) pelo ISBN: Google Books, CBL, Open Library, Amazon
+  if (info.isbn) {
+    const isbn = info.isbn
+    const [gb, br] = await Promise.all([googleBooks(isbn), brasilApi(isbn)])
+    const i10 = isbn13para10(isbn)
+    yield* testar([
+      info.capaUrl,
+      gb?.capaUrl,
+      br?.capaUrl,
+      `https://covers.openlibrary.org/b/isbn/${isbn}-L.jpg?default=false`,
+      i10 ? `https://m.media-amazon.com/images/P/${i10}.01.LZZZZZZZ.jpg` : undefined,
+    ])
+  } else yield* testar([info.capaUrl])
+  // 2) pelo título + autor (outras edições do mesmo livro)
+  if (info.titulo) {
+    const achados = await buscarPorTexto(`${info.titulo} ${info.autor ?? ''}`.trim())
+    const mesmo = achados.filter((b) => normal(b.titulo).startsWith(normal(info.titulo!).slice(0, 12)))
+    yield* testar(mesmo.map((b) => b.capaUrl))
+  }
+}
+
+const normal = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+
+/** Carrega a imagem de verdade: descarta 404 e o GIF 1×1 que a Amazon devolve quando não tem capa. */
+function imagemCarrega(url: string): Promise<boolean> {
+  return new Promise((res) => {
+    const img = new Image()
+    img.referrerPolicy = 'no-referrer'
+    const t = setTimeout(() => res(false), 8000)
+    img.onload = () => {
+      clearTimeout(t)
+      res(img.naturalWidth >= 40 && img.naturalHeight >= 40)
+    }
+    img.onerror = () => {
+      clearTimeout(t)
+      res(false)
+    }
+    img.src = url
+  })
 }
 
 /** Busca por título/autor, para livros sem código de barras. */

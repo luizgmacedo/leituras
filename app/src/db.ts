@@ -29,6 +29,7 @@ export interface Leitura {
   paginaAte: number
   paginas: number
   minutos?: number
+  anotacao?: string
 }
 
 export type TipoMeta = 'paginas' | 'minutos'

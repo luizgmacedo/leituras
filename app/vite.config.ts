@@ -15,7 +15,7 @@ export default defineConfig({
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         runtimeCaching: [
           {
-            urlPattern: ({ url }) => /covers\.openlibrary\.org|books\.google|googleusercontent/.test(url.host),
+            urlPattern: ({ url }) => /covers\.openlibrary\.org|books\.google|googleusercontent|media-amazon|images-amazon/.test(url.host),
             handler: 'CacheFirst',
             options: { cacheName: 'capas', expiration: { maxEntries: 400 }, cacheableResponse: { statuses: [0, 200] } },
           },

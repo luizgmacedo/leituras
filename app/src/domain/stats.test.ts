@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { melhorSequencia, monthGrid, previsaoTermino, sequencia, totaisPorDia } from './stats'
-import { normalizarIsbn } from './isbn'
+import { isbn13para10, normalizarIsbn } from './isbn'
 
 const meta = { tipo: 'paginas' as const, valor: 20 }
 const hoje = new Date(2026, 10, 24)
@@ -51,5 +51,7 @@ describe('outros', () => {
     expect(normalizarIsbn('8535914846')).toBe('9788535914849')
     expect(normalizarIsbn('9788535914848')).toBeNull()
     expect(normalizarIsbn('7891234567895')).toBeNull() // EAN que não é livro
+    expect(isbn13para10('9788535914849')).toBe('8535914846')
+    expect(isbn13para10('9798535914849')).toBeNull()
   })
 })

@@ -11,6 +11,7 @@ export default function Registrar({ id, minutos: minIni, go }: { id: number; min
   const [pagina, setPagina] = useState<number | null>(null)
   const [minutos, setMinutos] = useState(minIni ? String(Math.max(1, Math.round(minIni))) : '')
   const [ontem, setOntem] = useState(false)
+  const [anotacao, setAnotacao] = useState('')
   const [terminou, setTerminou] = useState(false)
 
   useEffect(() => {
@@ -23,7 +24,7 @@ export default function Registrar({ id, minutos: minIni, go }: { id: number; min
   const set = (n: number) => setPagina(Math.max(book.paginaAtual, Math.min(max, n)))
 
   async function salvar() {
-    const r = await registrarLeitura(book!, { paginaAte: pagina!, minutos: Number(minutos) || undefined, dia: ontem ? addDays(new Date(), -1) : new Date() })
+    const r = await registrarLeitura(book!, { paginaAte: pagina!, minutos: Number(minutos) || undefined, anotacao, dia: ontem ? addDays(new Date(), -1) : new Date() })
     if (r.terminou) setTerminou(true)
     else go({ name: 'hoje' })
   }
@@ -113,6 +114,14 @@ export default function Registrar({ id, minutos: minIni, go }: { id: number; min
         ))}
       </div>
 
+      <h3>Anotações</h3>
+      <textarea
+        className="anotacao-campo"
+        placeholder="O que você leu, trechos marcantes, ideias… (opcional)"
+        value={anotacao}
+        onChange={(e) => setAnotacao(e.target.value)}
+      />
+
       <h3>Quando</h3>
       <div className="chips">
         <button className={`chip${!ontem ? ' on' : ''}`} onClick={() => setOntem(false)}>
@@ -123,7 +132,7 @@ export default function Registrar({ id, minutos: minIni, go }: { id: number; min
         </button>
       </div>
 
-      <button className="btn primary big-btn bottom" disabled={lidas === 0 && !Number(minutos)} onClick={salvar}>
+      <button className="btn primary big-btn bottom" disabled={lidas === 0 && !Number(minutos) && !anotacao.trim()} onClick={salvar}>
         Salvar leitura
       </button>
     </div>
