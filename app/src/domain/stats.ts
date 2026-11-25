@@ -75,16 +75,35 @@ export function monthGrid(ano: number, mes: number): (Date | null)[][] {
   return weeks
 }
 
-/** Previsão de término no ritmo dos últimos 14 dias. */
+function diaParaData(k: string): Date {
+  const [y, m, d] = k.split('-').map(Number)
+  return new Date(y, m - 1, d)
+}
+
+/**
+ * Previsão de término no ritmo deste livro: páginas lidas dividido pelos dias
+ * desde que você começou (no máximo os últimos 14). Hoje só entra na conta
+ * se já houve leitura hoje — o dia ainda não acabou.
+ */
 export function previsaoTermino(
   restantes: number,
-  porDia: Map<string, DiaTotal>,
+  leiturasDoLivro: Pick<Leitura, 'dia' | 'paginas'>[],
   hoje: Date,
 ): { diasRestantes: number; ritmo: number } | null {
   if (restantes <= 0) return null
-  let soma = 0
-  for (let i = 0; i < 14; i++) soma += porDia.get(dayKey(addDays(hoje, -i)))?.paginas ?? 0
-  const ritmo = soma / 14
+  const comPaginas = leiturasDoLivro.filter((l) => l.paginas > 0)
+  if (comPaginas.length === 0) return null
+  const kHoje = dayKey(hoje)
+  const fim = comPaginas.some((l) => l.dia === kHoje) ? hoje : addDays(hoje, -1)
+  const primeiro = comPaginas.map((l) => l.dia).sort()[0]
+  const limite = addDays(fim, -13)
+  const inicio = diaParaData(primeiro) > limite ? diaParaData(primeiro) : limite
+  const dias = Math.round((fim.getTime() - inicio.getTime()) / 864e5) + 1
+  if (dias <= 0) return null
+  const kInicio = dayKey(inicio)
+  const kFim = dayKey(fim)
+  const soma = comPaginas.filter((l) => l.dia >= kInicio && l.dia <= kFim).reduce((a, l) => a + l.paginas, 0)
+  const ritmo = soma / dias
   if (ritmo <= 0) return null
   return { diasRestantes: Math.ceil(restantes / ritmo), ritmo }
 }

@@ -42,9 +42,20 @@ describe('outros', () => {
     expect(g[0][6]?.getDate()).toBe(1)
     expect(g.flat().filter(Boolean)).toHaveLength(30)
   })
-  it('previsão de término pelo ritmo de 14 dias', () => {
-    const m = totaisPorDia([l('2026-11-24', 140)])
-    expect(previsaoTermino(100, m, hoje)).toEqual({ diasRestantes: 10, ritmo: 10 })
+  it('previsão: 20 p/dia desde que começou (não divide por 14 fixo)', () => {
+    const ls = [l('2026-11-22', 20), l('2026-11-23', 20), l('2026-11-24', 20)]
+    expect(previsaoTermino(271, ls, hoje)).toEqual({ diasRestantes: 14, ritmo: 20 })
+  })
+  it('previsão: começou ontem e ainda não leu hoje → ritmo de ontem', () => {
+    expect(previsaoTermino(311, [l('2026-11-23', 20)], hoje)).toEqual({ diasRestantes: 16, ritmo: 20 })
+  })
+  it('previsão: dias sem leitura no meio baixam o ritmo', () => {
+    const ls = [l('2026-11-21', 20), l('2026-11-24', 20)] // 40 páginas em 4 dias
+    expect(previsaoTermino(100, ls, hoje)?.ritmo).toBe(10)
+  })
+  it('previsão: usa no máximo os últimos 14 dias', () => {
+    const ls = [l('2026-10-01', 300), l('2026-11-24', 28)]
+    expect(previsaoTermino(100, ls, hoje)?.ritmo).toBe(2)
   })
   it('ISBN: valida 13, converte 10 e rejeita inválidos', () => {
     expect(normalizarIsbn('978-85-359-1484-9')).toBe('9788535914849')

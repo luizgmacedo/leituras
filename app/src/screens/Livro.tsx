@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type Leitura, type Status } from '../db'
 import type { Go } from '../App'
-import { previsaoTermino, totaisPorDia } from '../domain/stats'
+import { previsaoTermino } from '../domain/stats'
 import { apagarLeitura, apagarLivro, cancelarReleitura, mudarStatus, reler, rodadaAtual, salvarAnotacao } from '../lib/actions'
 import { Barra, Capa, Confirmar, pct } from '../lib/ui'
 
@@ -49,11 +49,10 @@ export default function Livro({ id, go }: { id: number; go: Go }) {
   const data = useLiveQuery(async () => {
     const book = await db.books.get(id)
     const leituras = await db.leituras.where('bookId').equals(id).reverse().sortBy('em')
-    const todas = await db.leituras.toArray()
-    return { book, leituras, porDia: totaisPorDia(todas) }
+    return { book, leituras }
   }, [id])
   if (!data) return null
-  const { book, leituras, porDia } = data
+  const { book, leituras } = data
   if (!book)
     return (
       <div className="screen">
@@ -65,7 +64,7 @@ export default function Livro({ id, go }: { id: number; go: Go }) {
     )
 
   const restantes = book.paginas - book.paginaAtual
-  const prev = book.status === 'lendo' && book.paginas ? previsaoTermino(restantes, porDia, new Date()) : null
+  const prev = book.status === 'lendo' && book.paginas ? previsaoTermino(restantes, leituras.filter((l) => (l.rodada ?? 1) === rodadaAtual(book)), new Date()) : null
   const totalMin = leituras.reduce((a, l) => a + (l.minutos ?? 0), 0)
   // anotações em ordem de leitura (mais antigas primeiro)
   const anotadas = leituras.filter((l) => l.anotacao).sort((a, b) => a.em - b.em)
