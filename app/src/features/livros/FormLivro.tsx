@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import type { Go, Route } from '../App'
-import { db, type Book, type Status } from '../db'
-import { salvarLivro } from '../lib/actions'
-import { buscarCapa, todasAsCapas } from '../lib/lookup'
-import { Capa } from '../lib/ui'
-import { UNIDADES, unidadeDe } from '../domain/unidade'
-import type { Unidade } from '../db'
+import type { Go, Route } from '@/app/rotas'
+import { db, type Book, type Status, type Unidade } from '@/db/db'
+import { buscarCapa, todasAsCapas } from '@/features/catalogo/busca'
+import { salvarLivro } from './livros'
+import { UNIDADES, unidadeDe } from './unidade'
+import { Capa } from '@/shared/ui/Capa'
+
 
 const STATUS: { s: Status; label: string }[] = [
   { s: 'lendo', label: 'Lendo agora' },

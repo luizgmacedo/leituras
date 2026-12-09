@@ -1,11 +1,14 @@
 import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { db } from '../db'
-import type { Go } from '../App'
-import { bateuMeta, dayKey, melhorSequencia, monthGrid, sequencia, totaisPorDia, valorDoDia } from '../domain/stats'
-import { conclusoes, getMetaDiaria } from '../lib/actions'
-import { Capa, cap } from '../lib/ui'
-import { contaPaginas, faixa } from '../domain/unidade'
+import type { Go } from '@/app/rotas'
+import { db } from '@/db/db'
+import { conclusoes } from '@/features/livros/releitura'
+import { contaPaginas, faixa } from '@/features/livros/unidade'
+import { bateuMeta, melhorSequencia, sequencia, totaisPorDia, valorDoDia } from '@/features/metas/estatisticas'
+import { getMetaDiaria } from '@/features/metas/meta'
+import { dayKey, monthGrid, cap } from '@/shared/datas'
+import { Capa } from '@/shared/ui/Capa'
+
 
 const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
 const SEMANA = ['S', 'T', 'Q', 'Q', 'S', 'S', 'D']

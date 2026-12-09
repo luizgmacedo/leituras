@@ -1,4 +1,4 @@
-import type { Book, Unidade } from '../db'
+import type { Book, Unidade } from '@/db/db'
 
 interface InfoUnidade {
   sing: string
@@ -28,3 +28,8 @@ export const faixa = (de: number, ate: number, b: Pick<Book, 'unidade'> | undefi
 
 /** Livros cujo avanço não é em páginas: não entram na meta global de páginas. */
 export const contaPaginas = (b: Pick<Book, 'unidade'> | undefined) => (b?.unidade ?? 'paginas') === 'paginas'
+
+/** Progresso de 0 a 1 (0 se o total não é conhecido). */
+export function pct(b: Pick<Book, 'paginaAtual' | 'paginas'>): number {
+  return b.paginas ? b.paginaAtual / b.paginas : 0
+}

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { conclusoes, rodadaAtual } from './actions'
-import type { Book } from '../db'
+import type { Book } from '@/db/db'
+import { conclusoes, rodadaAtual } from './releitura'
+
 
 const base: Book = { titulo: 'X', autor: 'Y', paginas: 100, status: 'lido', paginaAtual: 100, adicionadoEm: 0, iniciadoEm: 1, terminadoEm: 10, nota: 4 }
 

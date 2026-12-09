@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { melhorSequencia, monthGrid, previsaoTermino, sequencia, totaisPorDia } from './stats'
-import { isbn13para10, normalizarIsbn } from './isbn'
+import { isbn13para10, normalizarIsbn } from '@/features/catalogo/isbn'
+import { melhorSequencia, previsaoTermino, sequencia, totaisPorDia } from './estatisticas'
+import { monthGrid } from '@/shared/datas'
+
 
 const meta = { tipo: 'paginas' as const, valor: 20 }
 const hoje = new Date(2026, 10, 24)

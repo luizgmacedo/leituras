@@ -1,7 +1,12 @@
 import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { db, exportBackup, importBackup, type Book } from '../db'
-import { apagarLeitura, apagarLivro, cancelarReleitura, getMetaDiaria, mudarStatus, registrarLeitura, reler, salvarAnotacao, salvarLivro, setMetaDiaria } from './actions'
+import { exportBackup, importBackup } from '@/db/backup'
+import { db, type Book } from '@/db/db'
+import { apagarLeitura, registrarLeitura, salvarAnotacao } from '@/features/leituras/leituras'
+import { apagarLivro, mudarStatus, salvarLivro } from './livros'
+import { cancelarReleitura, reler } from './releitura'
+import { getMetaDiaria, setMetaDiaria } from '@/features/metas/meta'
+
 
 const livro = (p: Partial<Book> = {}) =>
   salvarLivro({ titulo: 'Dom Casmurro', autor: 'Machado', paginas: 100, status: 'lendo', paginaAtual: 0, ...p })

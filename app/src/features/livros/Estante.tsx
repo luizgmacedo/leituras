@@ -1,8 +1,11 @@
 import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { db, type Status } from '../db'
-import type { Go } from '../App'
-import { Barra, Capa, pct } from '../lib/ui'
+import type { Go } from '@/app/rotas'
+import { db, type Status } from '@/db/db'
+import { pct } from './unidade'
+import { Barra } from '@/shared/ui/Barra'
+import { Capa } from '@/shared/ui/Capa'
+
 
 const ABAS: { s: Status; label: string }[] = [
   { s: 'lendo', label: 'Lendo' },

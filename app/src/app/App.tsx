@@ -1,27 +1,15 @@
 import { useState } from 'react'
-import Hoje from './screens/Hoje'
-import Estante from './screens/Estante'
-import Livro from './screens/Livro'
-import Adicionar from './screens/Adicionar'
-import Scanner from './screens/Scanner'
-import FormLivro from './screens/FormLivro'
-import Registrar from './screens/Registrar'
-import Historico from './screens/Historico'
-import Ajustes from './screens/Ajustes'
-import type { BookInfo } from './lib/lookup'
+import Hoje from '@/features/hoje/Hoje'
+import Estante from '@/features/livros/Estante'
+import Livro from '@/features/livros/Livro'
+import Adicionar from '@/features/catalogo/Adicionar'
+import Scanner from '@/features/catalogo/Scanner'
+import FormLivro from '@/features/livros/FormLivro'
+import Registrar from '@/features/leituras/Registrar'
+import Historico from '@/features/historico/Historico'
+import Ajustes from '@/features/ajustes/Ajustes'
+import type { Go, Route } from '@/app/rotas'
 
-export type Route =
-  | { name: 'hoje' }
-  | { name: 'estante' }
-  | { name: 'livro'; id: number }
-  | { name: 'adicionar' }
-  | { name: 'scanner' }
-  | { name: 'form'; info?: Partial<BookInfo>; id?: number; aviso?: string }
-  | { name: 'registrar'; id: number; minutos?: number }
-  | { name: 'historico' }
-  | { name: 'ajustes' }
-
-export type Go = (r: Route) => void
 
 const TABS: { name: Route['name']; label: string; grupo: Route['name'][] }[] = [
   { name: 'hoje', label: 'Hoje', grupo: ['hoje', 'registrar'] },

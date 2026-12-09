@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import type { Go } from '../App'
-import { normalizarIsbn } from '../domain/isbn'
-import { abrirIsbn } from './Adicionar'
+import { rotaParaIsbn } from './rotaParaIsbn'
+import type { Go } from '@/app/rotas'
+import { normalizarIsbn } from './isbn'
+
 
 export default function Scanner({ go }: { go: Go }) {
   const video = useRef<HTMLVideoElement>(null)
@@ -24,7 +25,7 @@ export default function Scanner({ go }: { go: Go }) {
         const v = video.current!
         v.srcObject = stream
         await v.play()
-        const { criarDetector } = await import('../lib/scanner')
+        const { criarDetector } = await import('./detectorCodigo')
         const det = criarDetector()
         setEstado('lendo')
         const loop = async () => {
@@ -40,7 +41,7 @@ export default function Scanner({ go }: { go: Go }) {
                   navigator.vibrate?.(80)
                   setEstado('buscando')
                   setMsg(isbn)
-                  await abrirIsbn(isbn, go)
+                  go(await rotaParaIsbn(isbn))
                   return
                 }
                 if (c.rawValue !== ultimoInvalido) {

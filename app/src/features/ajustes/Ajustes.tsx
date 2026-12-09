@@ -1,7 +1,9 @@
 import { useRef, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { exportBackup, importBackup, type TipoMeta } from '../db'
-import { getMetaDiaria, setMetaDiaria } from '../lib/actions'
+import { exportBackup, importBackup } from '@/db/backup'
+import type { TipoMeta } from '@/db/db'
+import { getMetaDiaria, setMetaDiaria } from '@/features/metas/meta'
+
 
 const PASSO: Record<TipoMeta, number> = { paginas: 5, minutos: 5 }
 

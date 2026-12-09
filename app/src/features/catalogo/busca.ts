@@ -1,4 +1,4 @@
-import { isbn13para10 } from '../domain/isbn'
+import { isbn13para10 } from './isbn'
 
 export interface BookInfo {
   isbn?: string

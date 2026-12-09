@@ -1,11 +1,14 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { db } from '../db'
-import type { Go } from '../App'
-import { addDays, bateuMeta, dayKey, sequencia, totaisPorDia, valorDoDia } from '../domain/stats'
-import { getMetaDiaria } from '../lib/actions'
-import { Barra, Capa, cap, pct } from '../lib/ui'
-import { contaPaginas, qtd, unidadeDe } from '../domain/unidade'
-import { fmtTempo, iniciarCronometro, pararCronometro, useCronometro } from '../lib/timer'
+import type { Go } from '@/app/rotas'
+import { db } from '@/db/db'
+import { fmtTempo, iniciarCronometro, pararCronometro, useCronometro } from '@/features/leituras/cronometro'
+import { pct, contaPaginas, qtd, unidadeDe } from '@/features/livros/unidade'
+import { bateuMeta, sequencia, totaisPorDia, valorDoDia } from '@/features/metas/estatisticas'
+import { getMetaDiaria } from '@/features/metas/meta'
+import { addDays, dayKey, cap } from '@/shared/datas'
+import { Barra } from '@/shared/ui/Barra'
+import { Capa } from '@/shared/ui/Capa'
+
 
 const DIAS = ['S', 'T', 'Q', 'Q', 'S', 'S', 'D']
 

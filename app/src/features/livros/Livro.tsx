@@ -1,11 +1,17 @@
 import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { db, type Leitura, type Status } from '../db'
-import type { Go } from '../App'
-import { dayKey, previsaoTermino, sequencia, totaisPorDia } from '../domain/stats'
-import { faixa, qtd, unidadeDe } from '../domain/unidade'
-import { apagarLeitura, apagarLivro, cancelarReleitura, mudarStatus, reler, rodadaAtual, salvarAnotacao } from '../lib/actions'
-import { Barra, Capa, Confirmar, pct } from '../lib/ui'
+import type { Go } from '@/app/rotas'
+import { db, type Leitura, type Status } from '@/db/db'
+import { apagarLeitura, salvarAnotacao } from '@/features/leituras/leituras'
+import { apagarLivro, mudarStatus } from './livros'
+import { cancelarReleitura, reler, rodadaAtual } from './releitura'
+import { faixa, qtd, unidadeDe, pct } from './unidade'
+import { previsaoTermino, sequencia, totaisPorDia } from '@/features/metas/estatisticas'
+import { dayKey } from '@/shared/datas'
+import { Barra } from '@/shared/ui/Barra'
+import { Capa } from '@/shared/ui/Capa'
+import { Confirmar } from '@/shared/ui/Confirmar'
+
 
 const STATUS: { s: Status; label: string }[] = [
   { s: 'quero', label: 'Quero ler' },

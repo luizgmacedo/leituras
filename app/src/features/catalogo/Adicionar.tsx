@@ -1,19 +1,12 @@
 import { useState } from 'react'
-import type { Go } from '../App'
-import { db } from '../db'
-import { normalizarIsbn } from '../domain/isbn'
-import { buscarPorIsbn, buscarPorTexto, type BookInfo } from '../lib/lookup'
-import { Capa } from '../lib/ui'
+import type { Go } from '@/app/rotas'
+import { buscarPorTexto, type BookInfo } from './busca'
+import { rotaParaIsbn } from './rotaParaIsbn'
+import { normalizarIsbn } from './isbn'
+import { Capa } from '@/shared/ui/Capa'
+
 
 /** Busca o ISBN e abre o formulário já preenchido (ou o livro, se já estiver na estante). */
-export async function abrirIsbn(isbn: string, go: Go) {
-  const ja = await db.books.where('isbn').equals(isbn).first()
-  if (ja) return go({ name: 'livro', id: ja.id! })
-  const info = await buscarPorIsbn(isbn)
-  if (info) go({ name: 'form', info })
-  else go({ name: 'form', info: { isbn }, aviso: `Não encontrei o ISBN ${isbn} nas bases. Preencha à mão.` })
-}
-
 export default function Adicionar({ go }: { go: Go }) {
   const [isbn, setIsbn] = useState('')
   const [q, setQ] = useState('')
@@ -26,7 +19,7 @@ export default function Adicionar({ go }: { go: Go }) {
     if (!n) return setErro('ISBN inválido. Confira os 13 números (ou 10) da contracapa.')
     setErro('')
     setBuscando('isbn')
-    await abrirIsbn(n, go)
+    go(await rotaParaIsbn(n))
     setBuscando(null)
   }
 

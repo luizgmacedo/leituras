@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { db } from '../db'
-import type { Go } from '../App'
-import { addDays, dayKey } from '../domain/stats'
-import { mudarStatus, registrarLeitura } from '../lib/actions'
-import { Capa } from '../lib/ui'
-import { qtd, unidadeDe } from '../domain/unidade'
+import type { Go } from '@/app/rotas'
+import { db } from '@/db/db'
+import { registrarLeitura } from './leituras'
+import { mudarStatus } from '@/features/livros/livros'
+import { qtd, unidadeDe } from '@/features/livros/unidade'
+import { addDays, dayKey } from '@/shared/datas'
+import { Capa } from '@/shared/ui/Capa'
+
 
 export default function Registrar({ id, minutos: minIni, go }: { id: number; minutos?: number; go: Go }) {
   const book = useLiveQuery(() => db.books.get(id), [id])
