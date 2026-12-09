@@ -1,4 +1,4 @@
-import type { Leitura, Meta } from '@/db/db'
+import type { Book, Leitura, Meta } from '@/db/db'
 import { addDays, dayKey, diaParaData } from '@/shared/datas'
 
 export interface DiaTotal {
@@ -82,4 +82,16 @@ export function previsaoTermino(
   const ritmo = soma / dias
   if (ritmo <= 0) return null
   return { diasRestantes: Math.ceil(restantes / ritmo), ritmo }
+}
+
+/**
+ * Totais por dia para a meta geral: livros contados em pontos/capítulos
+ * entram só com os minutos (5 pontos não são 5 páginas).
+ */
+export function totaisParaMetaGeral(
+  books: Pick<Book, 'id' | 'unidade'>[],
+  leituras: Pick<Leitura, 'dia' | 'paginas' | 'minutos' | 'bookId'>[],
+): Map<string, DiaTotal> {
+  const semPaginas = new Set(books.filter((b) => (b.unidade ?? 'paginas') !== 'paginas').map((b) => b.id!))
+  return totaisPorDia(leituras, semPaginas)
 }

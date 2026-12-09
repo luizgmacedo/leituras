@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import Hoje from '@/features/hoje/Hoje'
 import Estante from '@/features/livros/Estante'
-import Livro from '@/features/livros/Livro'
+import Livro from '@/features/livros/livro/LivroTela'
 import Adicionar from '@/features/catalogo/Adicionar'
 import Scanner from '@/features/catalogo/Scanner'
 import FormLivro from '@/features/livros/FormLivro'

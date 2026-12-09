@@ -1,14 +1,11 @@
 import { useState } from 'react'
-import { useLiveQuery } from 'dexie-react-hooks'
 import type { Go } from '@/app/rotas'
-import { db } from '@/db/db'
-import { conclusoes } from '@/features/livros/releitura'
 import { contaPaginas, faixa } from '@/features/livros/unidade'
-import { bateuMeta, melhorSequencia, sequencia, totaisPorDia, valorDoDia } from '@/features/metas/estatisticas'
-import { getMetaDiaria } from '@/features/metas/meta'
+import { bateuMeta, melhorSequencia, sequencia, valorDoDia } from '@/features/metas/estatisticas'
+import { lidosNoAno, resumoMes } from './resumoHistorico'
+import { useHistorico } from './useHistorico'
 import { dayKey, monthGrid, cap } from '@/shared/datas'
 import { Capa } from '@/shared/ui/Capa'
-
 
 const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
 const SEMANA = ['S', 'T', 'Q', 'Q', 'S', 'S', 'D']
@@ -17,32 +14,12 @@ export default function Historico({ go }: { go: Go }) {
   const hoje = new Date()
   const [mes, setMes] = useState({ ano: hoje.getFullYear(), mes: hoje.getMonth() })
   const [sel, setSel] = useState(dayKey(hoje))
-  const data = useLiveQuery(async () => {
-    const [leituras, books, meta] = await Promise.all([db.leituras.toArray(), db.books.toArray(), getMetaDiaria()])
-    return { leituras, books, meta }
-  })
+  const data = useHistorico()
   if (!data) return null
-  const { leituras, books, meta } = data
-  const bookBy = new Map(books.map((b) => [b.id!, b]))
-  const porDia = totaisPorDia(leituras, new Set(books.filter((b) => !contaPaginas(b)).map((b) => b.id!)))
+  const { leituras, meta, bookBy, porDia, books } = data
   const grid = monthGrid(mes.ano, mes.mes)
-  const prefixo = `${mes.ano}-${String(mes.mes + 1).padStart(2, '0')}`
-
-  let pagMes = 0
-  let minMes = 0
-  let diasLendo = 0
-  let diasMeta = 0
-  for (const [k, t] of porDia) {
-    if (!k.startsWith(prefixo)) continue
-    pagMes += t.paginas
-    minMes += t.minutos
-    if (t.paginas || t.minutos) diasLendo++
-    if (bateuMeta(t, meta)) diasMeta++
-  }
-  const lidosAno = books
-    .flatMap((b) => conclusoes(b).map((c) => ({ b, ...c })))
-    .filter((c) => new Date(c.terminadoEm).getFullYear() === mes.ano)
-    .sort((x, y) => y.terminadoEm - x.terminadoEm)
+  const { paginas: pagMes, minutos: minMes, diasLendo, diasMeta } = resumoMes(porDia, meta, mes.ano, mes.mes)
+  const lidosAno = lidosNoAno(books, mes.ano)
   const doDia = leituras.filter((l) => l.dia === sel).sort((a, b) => a.em - b.em)
   const totSel = porDia.get(sel)
 

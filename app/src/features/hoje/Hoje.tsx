@@ -1,40 +1,21 @@
-import { useLiveQuery } from 'dexie-react-hooks'
 import type { Go } from '@/app/rotas'
-import { db } from '@/db/db'
 import { fmtTempo, iniciarCronometro, pararCronometro, useCronometro } from '@/features/leituras/cronometro'
-import { pct, contaPaginas, qtd, unidadeDe } from '@/features/livros/unidade'
-import { bateuMeta, sequencia, totaisPorDia, valorDoDia } from '@/features/metas/estatisticas'
-import { getMetaDiaria } from '@/features/metas/meta'
+import { pct, qtd, unidadeDe } from '@/features/livros/unidade'
+import { bateuMeta, valorDoDia } from '@/features/metas/estatisticas'
+import { useHoje } from './useHoje'
 import { addDays, dayKey, cap } from '@/shared/datas'
 import { Barra } from '@/shared/ui/Barra'
 import { Capa } from '@/shared/ui/Capa'
-
 
 const DIAS = ['S', 'T', 'Q', 'Q', 'S', 'S', 'D']
 
 export default function Hoje({ go }: { go: Go }) {
   const hoje = new Date()
-  const data = useLiveQuery(async () => {
-    const desde = dayKey(addDays(hoje, -400))
-    const [books, leituras, meta] = await Promise.all([db.books.toArray(), db.leituras.where('dia').aboveOrEqual(desde).toArray(), getMetaDiaria()])
-    const lendo = books.filter((b) => b.status === 'lendo')
-    const semPaginas = new Set(books.filter((b) => !contaPaginas(b)).map((b) => b.id!))
-    const kHoje = dayKey(hoje)
-    const hojePorLivro = new Map<number, number>()
-    for (const l of leituras) if (l.dia === kHoje) hojePorLivro.set(l.bookId, (hojePorLivro.get(l.bookId) ?? 0) + l.paginas)
-    const ultima = new Map<number, number>()
-    for (const l of leituras) ultima.set(l.bookId, Math.max(ultima.get(l.bookId) ?? 0, l.em))
-    lendo.sort((a, b) => (ultima.get(b.id!) ?? b.iniciadoEm ?? 0) - (ultima.get(a.id!) ?? a.iniciadoEm ?? 0))
-    return { lendo, porDia: totaisPorDia(leituras, semPaginas), meta, hojePorLivro }
-  })
+  const data = useHoje()
   const { c: crono, seg } = useCronometro()
   if (!data) return null
-  const { lendo, porDia, meta, hojePorLivro } = data
-
-  const feito = valorDoDia(porDia.get(dayKey(hoje)), meta)
-  const p = Math.min(1, feito / meta.valor)
+  const { lendo, porDia, meta, hojePorLivro, feito, progresso: p, sequencia: seq } = data
   const unidade = meta.tipo === 'paginas' ? 'páginas' : 'minutos'
-  const seq = sequencia(porDia, meta, hoje)
   const seg0 = addDays(hoje, -((hoje.getDay() + 6) % 7))
   const livroCrono = crono ? lendo.find((b) => b.id === crono.bookId) : undefined
 
